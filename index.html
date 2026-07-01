@@ -1,0 +1,1353 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Motion VAR | Multi-scale Coarse-to-fine Modeling for Test-time Human Motion Control</title>
+  <meta name="description" content="Project page for Motion VAR / MSCoT: Multi-scale Coarse-to-fine Modeling for Test-time Human Motion Control.">
+  <meta property="og:title" content="Motion VAR | Test-time Human Motion Control">
+  <meta property="og:description" content="A multi-scale coarse-to-fine model for fast, precise, training-free human motion control.">
+  <meta property="og:image" content="assets/applications.jpg">
+  <meta name="theme-color" content="#3273dc">
+  <style>
+    :root {
+      color-scheme: light;
+      --text: #222222;
+      --muted: #666666;
+      --faint: #f6f7f9;
+      --line: #e3e6eb;
+      --blue: #3273dc;
+      --blue-dark: #2156a5;
+      --green: #1f9d78;
+      --orange: #f2994a;
+      --radius: 8px;
+      --shadow: 0 12px 32px rgba(25, 40, 60, 0.12);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background: #ffffff;
+      font-size: 17px;
+      line-height: 1.62;
+    }
+
+    a {
+      color: var(--blue);
+      text-decoration: none;
+    }
+
+    a:hover {
+      color: var(--blue-dark);
+      text-decoration: underline;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-bottom: 1px solid rgba(227, 230, 235, 0.92);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+    }
+
+    .topbar-inner {
+      width: min(1040px, calc(100% - 32px));
+      height: 56px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .site-name {
+      color: var(--text);
+      font-weight: 760;
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 18px;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+    }
+
+    .nav-links a:hover {
+      color: var(--blue);
+      text-decoration: none;
+    }
+
+    .container {
+      width: min(980px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .wide-container {
+      width: min(1280px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .narrow {
+      width: min(820px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .hero {
+      padding: 64px 0 26px;
+      text-align: center;
+    }
+
+    .venue {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 16px;
+      font-weight: 650;
+    }
+
+    h1 {
+      max-width: 920px;
+      margin: 0 auto;
+      font-size: clamp(34px, 5.2vw, 56px);
+      line-height: 1.08;
+      letter-spacing: 0;
+      font-weight: 780;
+    }
+
+    .fit-title .title-line {
+      display: block;
+      white-space: nowrap;
+    }
+
+    .fit-title.title-allow-wrap .title-line {
+      white-space: normal;
+    }
+
+    .project-name {
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 22px;
+      font-weight: 500;
+    }
+
+    .authors {
+      margin: 26px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 14px;
+      font-size: 20px;
+    }
+
+    .authors span {
+      white-space: nowrap;
+    }
+
+    sup {
+      color: var(--muted);
+      font-size: 0.65em;
+      font-weight: 700;
+    }
+
+    .affiliations {
+      margin: 12px auto 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .links {
+      margin-top: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .button {
+      min-width: 108px;
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid #2f3540;
+      background: #2f3540;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 760;
+      text-decoration: none;
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .button:hover {
+      transform: translateY(-1px);
+      border-color: var(--blue);
+      background: var(--blue);
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    .button.light {
+      border-color: #cfd6df;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    .button.light:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+      background: #ffffff;
+    }
+
+    .button.disabled {
+      cursor: default;
+      opacity: 0.55;
+    }
+
+    .button.disabled:hover {
+      transform: none;
+      border-color: #2f3540;
+      background: #2f3540;
+      color: #ffffff;
+    }
+
+    .caption {
+      margin: 0;
+      padding: 16px 20px 18px;
+      color: var(--text);
+      font-size: 17px;
+      line-height: 1.58;
+      text-align: center;
+      border-top: 1px solid var(--line);
+    }
+
+    section {
+      padding: 54px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    section:first-of-type {
+      border-top: 0;
+    }
+
+    /* h2 {
+      margin: 0 0 22px;
+      text-align: center;
+      font-size: 32px;
+      line-height: 1.18;
+      letter-spacing: 0;
+      font-weight: 760;
+    } */
+
+    h2 {
+      margin: 0 0 22px;
+      color: var(--blue-dark);
+      text-align: center;
+      font-size: 32px;
+      line-height: 1.18;
+      letter-spacing: 0;
+      font-weight: 760;
+    }
+
+    h2::after {
+      content: "";
+      display: block;
+      width: 56px;
+      height: 2px;
+      margin: 12px auto 0;
+      border-radius: 999px;
+      background: var(--blue);
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      font-size: 21px;
+      line-height: 1.25;
+    }
+
+    p {
+      margin: 0 0 16px;
+    }
+
+    .abstract p {
+      text-align: justify;
+    }
+
+    .contribution-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 26px;
+    }
+
+    .mini-card {
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+    }
+
+    .mini-card .tag {
+      display: inline-flex;
+      margin-bottom: 12px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #eaf1ff;
+      color: var(--blue-dark);
+      font-size: 12px;
+      font-weight: 780;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .mini-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .figure-block {
+      margin: 28px 0 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .figure-block img {
+      width: 100%;
+      padding: 16px;
+      background: #ffffff;
+    }
+
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 28px;
+    }
+
+    .video-grid.four-col {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .scale-video-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      margin-top: 28px;
+    }
+
+    .scale-video-grid .clip-card {
+      align-self: start;
+    }
+
+    .scale-video-grid .clip-frame {
+      aspect-ratio: auto;
+      display: block;
+      background: #000000;
+    }
+
+    .scale-video-grid .clip-frame video {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .section-note {
+      max-width: 820px;
+      margin: 0 auto 28px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .subsection {
+      margin-top: 46px;
+    }
+
+    .subsection h3 {
+      margin: 0 0 8px;
+      text-align: center;
+      font-size: 24px;
+    }
+
+    .subsection-note {
+      max-width: 780px;
+      margin: 0 auto 22px;
+      color: var(--muted);
+      font-size: 15px;
+      text-align: center;
+    }
+
+    .clip-card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+    }
+
+    .clip-frame {
+      aspect-ratio: 16 / 9;
+      width: 100%;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      background:
+        linear-gradient(135deg, rgba(50, 115, 220, 0.12), rgba(31, 157, 120, 0.12)),
+        #f7f9fc;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .clip-frame video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000000;
+    }
+
+    .clip-card h3 {
+      margin: 0;
+      padding: 15px 16px 4px;
+      font-size: 17px;
+    }
+
+    .clip-card .top-label {
+      margin: 0;
+      padding: 13px 16px 11px;
+      border-bottom: 1px solid var(--line);
+      font-size: 15px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .clip-card p {
+      margin: 0;
+      padding: 0 16px 16px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .clip-card .prompt {
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 0 auto;
+      padding: 12px 14px 14px;
+      border-top: 1px solid var(--line);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .clip-kicker {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .comparison-sample {
+      margin-top: 34px;
+    }
+
+    .comparison-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .shared-prompt {
+      margin: 14px 0 0;
+      padding: 12px 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--faint);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .carousel {
+      position: relative;
+      margin-top: 22px;
+      margin-bottom: 42px;
+      z-index: 1;
+    }
+
+    .carousel-viewport {
+      overflow: hidden;
+      scrollbar-width: none;
+      overscroll-behavior-x: contain;
+    }
+
+    .carousel-viewport::-webkit-scrollbar {
+      display: none;
+    }
+
+    .carousel-track {
+      display: flex;
+      gap: 16px;
+      transform: translate3d(0, 0, 0);
+      transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .carousel .clip-card {
+      flex: 0 0 calc((100% - 32px) / 3);
+      backface-visibility: hidden;
+      transform: translateZ(0);
+    }
+
+    .carousel-button {
+      position: absolute;
+      top: 50%;
+      z-index: 2;
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid #cfd6df;
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+      transform: translateY(-50%);
+      box-shadow: 0 8px 18px rgba(25, 40, 60, 0.14);
+    }
+
+    .carousel-button:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .carousel-button.prev {
+      left: -54px;
+    }
+
+    .carousel-button.next {
+      right: -54px;
+    }
+
+    .carousel-button svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
+    .app-card h3 {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: center;
+    }
+
+    .faq-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .faq-item {
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+    }
+
+    .faq-item h3 {
+      margin-bottom: 8px;
+      font-size: 18px;
+    }
+
+    .faq-item p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.58;
+    }
+
+    .copy-row {
+      display: flex;
+      justify-content: flex-end;
+      margin: -4px 0 10px;
+    }
+
+    .copy-button {
+      border: 1px solid #cfd6df;
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 720;
+      padding: 7px 12px;
+    }
+
+    .copy-button:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    pre {
+      margin: 0;
+      padding: 20px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #f7f7f8;
+      color: #20242a;
+      font-size: 14px;
+      line-height: 1.55;
+      text-align: left;
+    }
+
+    .footer {
+      padding: 34px 0 46px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    @media (max-width: 780px) {
+      body {
+        font-size: 16px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .hero {
+        padding-top: 44px;
+      }
+
+      h1 {
+        font-size: clamp(28px, 8.5vw, 42px);
+      }
+
+      .authors {
+        font-size: 18px;
+      }
+
+      .contribution-grid,
+      .video-grid,
+      .video-grid.four-col,
+      .scale-video-grid,
+      .comparison-row {
+        grid-template-columns: 1fr;
+      }
+
+      .carousel .clip-card {
+        flex-basis: 100%;
+      }
+
+      .carousel-button.prev {
+        left: 8px;
+      }
+
+      .carousel-button.next {
+        right: 8px;
+      }
+
+      .links {
+        display: grid;
+      }
+
+      .button {
+        width: min(280px, 100%);
+        margin: 0 auto;
+      }
+
+      section {
+        padding: 42px 0;
+      }
+
+      h2 {
+        font-size: 28px;
+      }
+
+    }
+  </style>
+</head>
+<body>
+  <nav class="topbar" aria-label="Project navigation">
+    <div class="topbar-inner">
+      <a class="site-name" href="#top">MSCoT</a>
+      <div class="nav-links">
+        <a href="#abstract">Abstract</a>
+        <a href="#applications">Applications</a>
+        <a href="#method">Method</a>
+        <!-- <a href="#results">Results</a> -->
+        <a href="#comparisons">Qualitative Comparisons</a>
+        <a href="#more-results">More Results</a>
+        <!-- <a href="#faq">FAQ</a>
+        <a href="#citation">Citation</a> -->
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="container">
+      <h1 class="fit-title" data-fit-title data-min-size="26">
+        <span class="title-line">Multi-scale Coarse-to-fine Modeling for</span>
+        <span class="title-line">Test-time Human Motion Control</span>
+      </h1>
+      <p class="project-name">Supplementary</p>
+
+  </header>
+
+  <main>
+    <section id="abstract">
+      <div class="narrow abstract">
+        <h2>Abstract</h2>
+        <p>
+          We present MSCoT, a multi-scale, coarse-to-fine control framework for test-time human motion synthesis and control. Unlike recent approaches that rely on many iterative denoising or discrete token prediction steps, or modules tailored for specific control signals, we discretize motion into a multi-scale hierarchical representation and predict the entire token sequence at each temporal scale in a coarse-to-fine fashion.
+        </p>
+        <p>
+          Under this paradigm, we propose an efficient multi-scale token guidance method that overcomes the challenge of discrete sampling and steers the token distribution toward the control goals, allowing for fast and flexible control.  To address the limitations of discrete representation under continuous control signals, a lightweight token refiner further adds continuous residuals to discrete token embeddings and enables differentiable test-time refinement for precise alignment with the control objectives.
+        </p>
+        <p>
+          Extensive experiments demonstrate state-of-the-art controllable motion generation performance of MSCoT over existing diffusion-based and masked-token control baselines, creating high quality motions consistent with the control constraints, while offering fast inference speed.
+        </p>
+      </div>
+    </section>
+
+    <section id="applications">
+      <div class="wide-container">
+        <h2>Training-free Control Applications</h2>
+        <p class="section-note">
+          Three representative applications of <strong>MSCoT</strong>: controlling any joint at any time, avoiding obstacles, and satisfying scene-aware objectives at test time.
+        </p>
+
+        <div class="video-grid" aria-label="Application teaser videos">
+          <article class="clip-card app-card">
+            <h3><span class="clip-kicker">Any joint at any time</span></h3>
+            <div class="clip-frame">
+              <video controls muted loop playsinline preload="metadata" autoplay>
+                <source src="assets/videos/application1.mp4" type="video/mp4">
+              </video>
+            </div>
+            <p class="prompt">A person is drawing while trying to stay balance</p>
+          </article>
+
+          <article class="clip-card app-card">
+            <h3><span class="clip-kicker">Obstacle avoidance</span></h3>
+            <div class="clip-frame">
+              <video controls muted loop playsinline preload="metadata" autoplay>
+                <source src="assets/videos/application2.mp4" type="video/mp4">
+              </video>
+            </div>
+            <p class="prompt">A person is moving along a zigzag path</p>
+          </article>
+
+          <article class="clip-card app-card">
+            <h3><span class="clip-kicker">Human-scene interaction</span></h3>
+            <div class="clip-frame">
+              <video controls muted loop playsinline preload="metadata" autoplay>
+                <source src="assets/videos/application3.mp4" type="video/mp4">
+              </video>
+            </div>
+            <p class="prompt">A person walks and sits down, then walks back</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="method">
+      <div class="container">
+        <h2>Method</h2>
+        <p class="narrow">
+          MSCoT combines a multi-scale motion tokenizer with a multi-scale autoregressive transformer to generate the entire token sequence at each scale. At inference time, user-specified control goals are injected through the proposed analytical posterior update to guide discrete motion tokens.
+        </p>
+
+        <div class="contribution-grid">
+          <article class="mini-card">
+            <span class="tag">Control Paradigm</span>
+            <h3>Coarse-to-fine control</h3>
+            <p>Motions are progressively built up from coarse global structure to fine local details across scales, guided towards the control objective.</p>
+          </article>
+          <article class="mini-card">
+            <span class="tag">Discrete Token Guidance</span>
+            <h3>Principled update</h3>
+            <p>Guides the entire token sequence at each scale with a single analytical update under Bayesian theorem, enabling efficient training-free control.</p>
+          </article>
+          <article class="mini-card">
+            <span class="tag">Flexible Control Interface</span>
+            <h3>User-defined goals</h3>
+            <p>Supports new objectives at test time, from joint targets and trajectories to obstacle avoidance and scene-aware constraints, using the same model without retraining.</p>
+          </article>
+        </div>
+
+        <figure class="figure-block">
+          <img src="assets/concept_comparisons.png" alt="Comparison of diffusion, next-token, masked-token, and MSCoT guidance paradigms for motion control.">
+          <figcaption class="caption">
+            <strong>Control paradigm comparison.</strong> <em>Diffusion guidance</em> perturbs dense motion in high-dimensional space, requiring many denoising steps. <em>Next-token model</em> can only guide one token at a time and suffers from error accumulation. <em>Masked-token model</em> unmasks only part of the token sequence at each step, leading to inconsistent guidance signals and global drift. We guide the full token sequence at each scale with one consistent update, effectively enabling training-free control.
+          </figcaption>
+        </figure>
+
+        <figure class="figure-block">
+          <img src="assets/architecture.png" alt="MSCoT architecture with multi-scale VQ-VAE, CLIP text features, and multi-scale autoregressive transformer.">
+          <figcaption class="caption">
+            <strong>Model architecture overview.</strong> A multi-scale tokenizer encodes motion into discrete tokens at increasing temporal resolution. A multi-scale transformer predicts the entire token sequence at each scale, conditioned on text and coarser-scale tokens.
+          </figcaption>
+        </figure>
+
+        <figure class="figure-block">
+          <img src="assets/guidance.png" alt="MSCoT multi-scale token guidance and token refinement.">
+          <figcaption class="caption">
+            <strong>Control guidance overview.</strong> An analytical posterior update steers token probabilities at each scale using the control objective, making discrete token sampling guidable at test time. A small token refiner adds continuous residuals to the sampled tokens, with refinement optimization to ensure precise alignment with the control objective. 
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- <section id="results">
+      <div class="narrow">
+        <h2>Results</h2>
+        <p>
+          MSCoT improves controllable motion generation across motion quality, control accuracy, and inference speed compared with diffusion-based and masked-token control baselines. In root trajectory and multi-joint control, the generated motions follow the specified targets more reliably while preserving natural text-conditioned motion.
+        </p>
+        <p>
+          The same model also generalizes to unseen objectives such as obstacle avoidance and human-scene interaction without training a control-specific module. Full quantitative comparisons and ablations are reported in the paper.
+        </p>
+      </div>
+    </section> -->
+
+    <section id="scales">
+      <div class="wide-container">
+        <h2>What does each scale capture?</h2>
+        <p class="section-note">
+          Visualization of the intermediate motions at each scale.
+        </p>
+
+        <div class="scale-video-grid">
+          <article class="clip-card">
+            <h3 class="top-label">Without guidance</h3>
+            <div class="clip-frame">
+              <video controls muted loop playsinline preload="metadata" autoplay>
+                <source src="assets/videos/intermediate_wo_guidance.mp4" type="video/mp4">
+              </video>
+            </div>
+          </article>
+
+          <article class="clip-card">
+            <h3 class="top-label">With guidance</h3>
+            <div class="clip-frame">
+              <video controls muted loop playsinline preload="metadata" autoplay>
+                <source src="assets/videos/intermediate_w_guidance.mp4" type="video/mp4">
+              </video>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="comparisons">
+      <div class="wide-container">
+        <h2>Qualitative Comparisons</h2>
+  
+        <div class="comparison-sample">
+          <div class="comparison-row">
+            <article class="clip-card">
+              <h3 class="top-label">OmniControl</h3>
+              <div class="clip-frame">
+                <video controls muted loop playsinline preload="metadata" autoplay>
+                  <source src="assets/videos/comp1_omnicontrol.mp4" type="video/mp4">
+                </video>
+              </div>
+            </article>
+            <article class="clip-card">
+              <h3 class="top-label">MaskControl</h3>
+              <div class="clip-frame">
+                <video controls muted loop playsinline preload="metadata" autoplay>
+                  <source src="assets/videos/comp1_maskcontrol.mp4" type="video/mp4">
+                </video>
+              </div>
+            </article>
+            <article class="clip-card">
+              <h3 class="top-label">MSCoT (ours)</h3>
+              <div class="clip-frame">
+                <video controls muted loop playsinline preload="metadata" autoplay>
+                  <source src="assets/videos/comp1_ours.mp4" type="video/mp4">
+                </video>
+              </div>
+            </article>
+          </div>
+          <p class="shared-prompt">A person jogs along an infinity path, looping twice</p>
+        </div>
+
+        <div class="comparison-sample">
+          <div class="comparison-row">
+            <article class="clip-card">
+              <h3 class="top-label">OmniControl</h3>
+              <div class="clip-frame">
+                <video controls muted loop playsinline preload="metadata" autoplay>
+                  <source src="assets/videos/comp2_omnicontrol.mp4" type="video/mp4">
+                </video>
+              </div>
+            </article>
+            <article class="clip-card">
+              <h3 class="top-label">MaskControl</h3>
+              <div class="clip-frame">
+                <video controls muted loop playsinline preload="metadata" autoplay>
+                  <source src="assets/videos/comp2_maskcontrol.mp4" type="video/mp4">
+                </video>
+              </div>
+            </article>
+            <article class="clip-card">
+              <h3 class="top-label">MSCoT (ours)</h3>
+              <div class="clip-frame">
+                <video controls muted loop playsinline preload="metadata" autoplay>
+                  <source src="assets/videos/comp2_ours.mp4" type="video/mp4">
+                </video>
+              </div>
+            </article>
+          </div>
+          <p class="shared-prompt">A person is swimming while standing in place</p>
+        </div>
+
+        <div class="comparison-sample">
+          <div class="comparison-row">
+            <article class="clip-card">
+              <h3 class="top-label">OmniControl</h3>
+              <div class="clip-frame">
+                <video controls muted loop playsinline preload="metadata" autoplay>
+                  <source src="assets/videos/comp3_omnicontrol.mp4" type="video/mp4">
+                </video>
+              </div>
+            </article>
+            <article class="clip-card">
+              <h3 class="top-label">MaskControl</h3>
+              <div class="clip-frame">
+                <video controls muted loop playsinline preload="metadata" autoplay>
+                  <source src="assets/videos/comp3_maskcontrol.mp4" type="video/mp4">
+                </video>
+              </div>
+            </article>
+            <article class="clip-card">
+              <h3 class="top-label">MSCoT (ours)</h3>
+              <div class="clip-frame">
+                <video controls muted loop playsinline preload="metadata" autoplay>
+                  <source src="assets/videos/comp3_ours.mp4" type="video/mp4">
+                </video>
+              </div>
+            </article>
+          </div>
+          <p class="shared-prompt">A person walks in double circles</p>
+        </div>
+
+        <div class="subsection">
+          <h3>Ablation Study</h3>
+          <div class="video-grid four-col">
+            <article class="clip-card">
+              <h3 class="top-label">No control</h3>
+              <div class="clip-frame">
+                <video controls muted loop playsinline preload="metadata" autoplay>
+                  <source src="assets/videos/ablation_nocontrol.mp4" type="video/mp4">
+                </video>
+              </div>
+            </article>
+            <article class="clip-card">
+              <h3 class="top-label">Guidance only</h3>
+              <div class="clip-frame">
+                <video controls muted loop playsinline preload="metadata" autoplay>
+                  <source src="assets/videos/ablation_guidance_norefinement.mp4" type="video/mp4">
+                </video>
+              </div>
+            </article>
+            <article class="clip-card">
+              <h3 class="top-label">Refinement only</h3>
+              <div class="clip-frame">
+                <video controls muted loop playsinline preload="metadata" autoplay>
+                  <source src="assets/videos/ablation_refinement_noguidance.mp4" type="video/mp4">
+                </video>
+              </div>
+            </article>
+            <article class="clip-card">
+              <h3 class="top-label">Full MSCoT (ours)</h3>
+              <div class="clip-frame">
+                <video controls muted loop playsinline preload="metadata" autoplay>
+                  <source src="assets/videos/ablation_fullmodel.mp4" type="video/mp4">
+                </video>
+              </div>
+            </article>
+          </div>
+          <p class="shared-prompt">A person jogs along an infinity path, looping twice</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="more-results">
+      <div class="wide-container">
+        <h2>More Control Results</h2>
+
+        <div class="subsection">
+          <h3>Dense Keypoint Control</h3>
+          <!-- <p class="subsection-note">Six dense-control samples shown in a looping carousel.</p> -->
+          <div class="carousel" data-carousel>
+            <button class="carousel-button prev" type="button" aria-label="Previous dense keypoint sample" data-carousel-prev>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="carousel-viewport">
+              <div class="carousel-track">
+                <article class="clip-card">
+                  <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/dense_control1.mp4" type="video/mp4"></video></div>
+                  <p class="prompt">A person walks then suddenly hits the button</p>
+                </article>
+                <article class="clip-card">
+                  <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/dense_control2.mp4" type="video/mp4"></video></div>
+                  <p class="prompt">A person is waving arms</p>
+                </article>
+                <article class="clip-card">
+                  <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/dense_control3.mp4" type="video/mp4"></video></div>
+                  <p class="prompt">A person walks forward then bows down</p>
+                </article>
+                <article class="clip-card">
+                  <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/dense_control4.mp4" type="video/mp4"></video></div>
+                  <p class="prompt">A person is skipping rope</p>
+                </article>
+                <article class="clip-card">
+                  <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/dense_control5.mp4" type="video/mp4"></video></div>
+                  <p class="prompt">A person is cycling</p>
+                </article>
+                <article class="clip-card">
+                  <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/dense_control6.mp4" type="video/mp4"></video></div>
+                  <p class="prompt">A person is running forward</p>
+                </article>
+              </div>
+            </div>
+            <button class="carousel-button next" type="button" aria-label="Next dense keypoint sample" data-carousel-next>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="subsection">
+          <h3>Sparse Keypoint Control</h3>
+          <!-- <p class="subsection-note">Six sparse-control samples shown in a looping carousel.</p> -->
+          <div class="carousel" data-carousel>
+            <button class="carousel-button prev" type="button" aria-label="Previous sparse keypoint sample" data-carousel-prev>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="carousel-viewport">
+              <div class="carousel-track">
+                <article class="clip-card">
+                  <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/sparse_control1.mp4" type="video/mp4"></video></div>
+                  <p class="prompt">A person is carrying a box over their head</p>
+                </article>
+                <article class="clip-card">
+                  <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/sparse_control2.mp4" type="video/mp4"></video></div>
+                  <p class="prompt">A person is trying to jump to reach the target</p>
+                </article>
+                <article class="clip-card">
+                  <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/sparse_control3.mp4" type="video/mp4"></video></div>
+                  <p class="prompt">A person is kicking with their left leg</p>
+                </article>
+                <article class="clip-card">
+                  <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/sparse_control4.mp4" type="video/mp4"></video></div>
+                  <p class="prompt">A fighter throws several punches before finishing with an uppercut</p>
+                </article>
+                <article class="clip-card">
+                  <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/sparse_control5.mp4" type="video/mp4"></video></div>
+                  <p class="prompt">A person is side hopping to the left and right</p>
+                </article>
+                <article class="clip-card">
+                  <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/sparse_control6.mp4" type="video/mp4"></video></div>
+                  <p class="prompt">A man is performing jump kick</p>
+                </article>
+              </div>
+            </div>
+            <button class="carousel-button next" type="button" aria-label="Next sparse keypoint sample" data-carousel-next>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="subsection">
+          <h3>Obstacle Avoidance Control</h3>
+          <div class="video-grid">
+            <article class="clip-card">
+              <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/obstacle_avoid1.mp4" type="video/mp4"></video></div>
+              <p class="prompt">A person jumps to reach the target</p>
+            </article>
+            <article class="clip-card">
+              <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/obstacle_avoid2.mp4" type="video/mp4"></video></div>
+              <p class="prompt">A person sprints forward but blocked by barricade</p>
+            </article>
+            <article class="clip-card">
+              <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/obstacle_avoid3.mp4" type="video/mp4"></video></div>
+              <p class="prompt">A person is jumping forward, trapped inside a box</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="subsection">
+          <h3>Human-scene Interaction Control</h3>
+          <div class="video-grid">
+            <article class="clip-card">
+              <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/hsi1.mp4" type="video/mp4"></video></div>
+              <p class="prompt">A person hesitantly climbs down stair</p>
+            </article>
+            <article class="clip-card">
+              <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/hsi2.mp4" type="video/mp4"></video></div>
+              <p class="prompt">A man grabs something with his left hand then moves it to another place</p>
+            </article>
+            <article class="clip-card">
+              <div class="clip-frame"><video controls muted loop playsinline preload="metadata" autoplay><source src="assets/videos/hsi3.mp4" type="video/mp4"></video></div>
+              <p class="prompt">A person enters the room, sits down to rest before moving back</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      MSCoT: Multi-scale Coarse-to-fine Modeling for Test-time Human Motion Control
+    </div>
+  </footer>
+
+  <script>
+    const fitHeroTitle = () => {
+      const title = document.querySelector("[data-fit-title]");
+      if (!title) return;
+
+      const lines = Array.from(title.querySelectorAll(".title-line"));
+      if (!lines.length) return;
+
+      title.classList.remove("title-allow-wrap");
+      title.style.fontSize = "";
+
+      const maxSize = parseFloat(window.getComputedStyle(title).fontSize);
+      const minSize = parseFloat(title.dataset.minSize || "26");
+      const availableWidth = title.clientWidth;
+
+      const fits = (size) => {
+        title.style.fontSize = `${size}px`;
+        return lines.every((line) => line.scrollWidth <= availableWidth + 1);
+      };
+
+      if (!fits(minSize)) {
+        title.style.fontSize = `${minSize}px`;
+        title.classList.add("title-allow-wrap");
+        return;
+      }
+
+      let low = minSize;
+      let high = maxSize;
+
+      for (let i = 0; i < 14; i += 1) {
+        const mid = (low + high) / 2;
+        if (fits(mid)) {
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+
+      title.style.fontSize = `${Math.floor(low * 10) / 10}px`;
+    };
+
+    let titleFitFrame = 0;
+    const scheduleTitleFit = () => {
+      window.cancelAnimationFrame(titleFitFrame);
+      titleFitFrame = window.requestAnimationFrame(fitHeroTitle);
+    };
+
+    scheduleTitleFit();
+    window.addEventListener("load", scheduleTitleFit);
+    window.addEventListener("resize", scheduleTitleFit);
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(scheduleTitleFit);
+    }
+
+    const autoplayVideos = () => Array.from(document.querySelectorAll(".clip-frame video"));
+
+    const tryPlayVideos = () => {
+      autoplayVideos().forEach((video) => {
+        video.muted = true;
+        video.defaultMuted = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.setAttribute("muted", "");
+        video.setAttribute("loop", "");
+        video.setAttribute("playsinline", "");
+        video.setAttribute("autoplay", "");
+
+        if (video.paused) {
+          video.play().catch(() => {
+            // Muted autoplay can still be delayed by browser policies until user interaction.
+          });
+        }
+      });
+    };
+
+    const scheduleVideoPlay = () => {
+      window.requestAnimationFrame(tryPlayVideos);
+    };
+
+    window.addEventListener("load", scheduleVideoPlay);
+    window.addEventListener("pageshow", scheduleVideoPlay);
+    window.addEventListener("scroll", scheduleVideoPlay, { passive: true });
+    window.addEventListener("focus", scheduleVideoPlay);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) scheduleVideoPlay();
+    });
+    document.addEventListener("pointerdown", scheduleVideoPlay, { once: true });
+    document.addEventListener("keydown", scheduleVideoPlay, { once: true });
+    scheduleVideoPlay();
+
+    document.querySelectorAll("[data-carousel]").forEach((carousel) => {
+      const track = carousel.querySelector(".carousel-track");
+      const prev = carousel.querySelector("[data-carousel-prev]");
+      const next = carousel.querySelector("[data-carousel-next]");
+      const originalCards = Array.from(track.querySelectorAll(".clip-card"));
+      let currentIndex = 0;
+      let cloneCount = 0;
+      let isAnimating = false;
+
+      const stepSize = () => {
+        const firstCard = originalCards[0];
+        if (!firstCard) return 0;
+        const gap = parseFloat(getComputedStyle(track).gap || "0");
+        return firstCard.getBoundingClientRect().width + gap;
+      };
+
+      const visibleCount = () => {
+        return window.matchMedia("(max-width: 780px)").matches ? 1 : 3;
+      };
+
+      const makeClone = (card) => {
+        const clone = card.cloneNode(true);
+        clone.setAttribute("data-carousel-clone", "");
+        clone.setAttribute("aria-hidden", "true");
+        return clone;
+      };
+
+      const setCarouselPosition = (animate = true) => {
+        const distance = stepSize();
+        if (!distance) return;
+        track.style.transition = animate ? "" : "none";
+        track.style.transform = `translate3d(${-currentIndex * distance}px, 0, 0)`;
+        if (!animate) {
+          track.getBoundingClientRect();
+          requestAnimationFrame(() => {
+            track.style.transition = "";
+          });
+        }
+        scheduleVideoPlay();
+      };
+
+      const rebuildCarousel = () => {
+        track.querySelectorAll("[data-carousel-clone]").forEach((clone) => clone.remove());
+
+        cloneCount = Math.min(visibleCount(), originalCards.length);
+        const leadingClones = originalCards.slice(-cloneCount).map(makeClone);
+        const trailingClones = originalCards.slice(0, cloneCount).map(makeClone);
+        const leadingFragment = document.createDocumentFragment();
+
+        leadingClones.forEach((clone) => leadingFragment.appendChild(clone));
+        track.insertBefore(leadingFragment, track.firstChild);
+        trailingClones.forEach((clone) => track.appendChild(clone));
+
+        currentIndex = cloneCount;
+        setCarouselPosition(false);
+      };
+
+      const moveCarousel = (direction) => {
+        if (isAnimating || originalCards.length <= visibleCount()) return;
+        isAnimating = true;
+        currentIndex += direction;
+        setCarouselPosition(true);
+      };
+
+      const moveNext = () => {
+        moveCarousel(1);
+      };
+
+      const movePrev = () => {
+        moveCarousel(-1);
+      };
+
+      prev?.addEventListener("click", movePrev);
+      next?.addEventListener("click", moveNext);
+      track.addEventListener("transitionend", (event) => {
+        if (event.target !== track) return;
+        isAnimating = false;
+
+        if (currentIndex >= cloneCount + originalCards.length) {
+          currentIndex = cloneCount;
+          setCarouselPosition(false);
+        } else if (currentIndex < cloneCount) {
+          currentIndex = cloneCount + originalCards.length - 1;
+          setCarouselPosition(false);
+        } else {
+          scheduleVideoPlay();
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        isAnimating = false;
+        rebuildCarousel();
+      });
+      rebuildCarousel();
+    });
+
+    const copyButton = document.querySelector("[data-copy]");
+    if (copyButton) {
+      copyButton.addEventListener("click", async () => {
+        const target = document.querySelector(copyButton.dataset.copy);
+        if (!target) return;
+        const text = target.innerText.trim();
+        try {
+          await navigator.clipboard.writeText(text);
+          const original = copyButton.textContent;
+          copyButton.textContent = "Copied";
+          setTimeout(() => {
+            copyButton.textContent = original;
+          }, 1400);
+        } catch (error) {
+          copyButton.textContent = "Select BibTeX";
+        }
+      });
+    }
+  </script>
+</body>
+</html>
